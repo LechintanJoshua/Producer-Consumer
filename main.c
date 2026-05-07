@@ -24,10 +24,16 @@ typedef struct SharedData {
 // Declararea functiilor
 void killed(const char*);
 void initialize_struct(SharedData*);
-void create_init_threads(pthread_t*);
+void destroy_mux_cond(SharedData*);
+void* producer(void*);
+void* consumer(void*);
+void create_threads(pthread_t*, SharedData*);
+void sync_threads(pthread_t*);
 
 int main (void) {
     pthread_t th[THREAD_NUM];
+    SharedData sd;
+    initialize_struct(&sd);
 
     return 0;
 }
@@ -56,12 +62,42 @@ void destroy_mux_cond(SharedData* sd) {
     pthread_cond_destroy(&sd->cond_not_empty);
 }
 
+void* producer (void* arg) {
+
+}
+
+void* consumer (void* arg) {
+
+}
+
 // Functie pentru crearea si initializarea thread-urilor
 // Vor fi 2 thread-uri asignate ca produceri,
 // si 3 thread-uri asignate drept consumatori
-void create_init_threads(pthread_t *th) {
+void create_threads(pthread_t *th, SharedData* sd) {
+    // creez cele 5 thread-uri
     for (int i = 0; i < THREAD_NUM; ++i) {
-
+        // verific pentru fiecare daca crearea a esuat,
+        // daca da, opresc executia
+        if (i == 1 || i == 2) {
+            if (pthread_create(&th[i], NULL, producer, (void*) sd) != 0) {
+                killed("Thread create failed");
+            }
+        } else {
+            if (pthread_create(&th[i], NULL, consumer, (void*) sd) != 0) {
+                killed("Thread create failed");
+            }
+        }
     }
+}
 
+// Functie pentru sincronizarea thread-urilor
+void sync_threads(pthread_t* th) {
+    // sincronizez thread-urile
+    for (int i = 0; i < THREAD_NUM; ++i) {
+        // verific pentru fiecare daca sincronizarea a esuat,
+        // daca da, opresc executia
+        if (pthread_join(th[i], NULL) != 0) {
+            killed("Thread join failed");
+        }
+    }
 }
