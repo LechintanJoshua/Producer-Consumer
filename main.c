@@ -19,10 +19,12 @@
 // - sleep()
 
 // Macrodefinitii
-#define THREAD_NUM 5
 #define TIMER 5
 #define SIZE 100
 #define N 50
+#define PRODUCERS 2
+#define CONSUMERS 3
+#define THREAD_NUM (PRODUCERS + CONSUMERS)
 
 // Structura care va fi partajata de threaduri
 // Citirea din acest buffer v-a functiona pe stilul FIFO
@@ -47,8 +49,8 @@ typedef struct SharedData {
 void killed(const char*);
 void initialize_struct(SharedData*);
 void destroy_mux_cond(SharedData*);
-void* producer(__attribute_maybe_unused__ void*);
-void* consumer(__attribute_maybe_unused__ void*);
+void* producer(void*);
+void* consumer(void*);
 void create_threads(pthread_t*, SharedData*);
 void broadcast_ending(SharedData*);
 void sync_threads(pthread_t*);
@@ -184,18 +186,20 @@ void* consumer (void* arg) {
 // Vor fi 2 thread-uri asignate ca produceri,
 // si 3 thread-uri asignate drept consumatori
 void create_threads(pthread_t *th, SharedData* sd) {
+    int i = 0;
+
     // creez cele 5 thread-uri
-    for (int i = 0; i < THREAD_NUM; ++i) {
+    for (int j = 0; j < PRODUCERS; ++i, ++j) {
         // verific pentru fiecare daca crearea a esuat,
         // daca da, opresc executia
-        if (i == 1 || i == 2) {
-            if (pthread_create(&th[i], NULL, producer, (void*) sd) != 0) {
-                killed("Thread create failed");
-            }
-        } else {
-            if (pthread_create(&th[i], NULL, consumer, (void*) sd) != 0) {
-                killed("Thread create failed");
-            }
+        if (pthread_create(&th[i], NULL, producer, (void*) sd) != 0) {
+            killed("Thread create failed");
+        }
+    }
+
+    for (int j = 0; j < CONSUMERS; ++i, ++j) {
+        if (pthread_create(&th[i], NULL, consumer, (void*) sd) != 0) {
+            killed("Thread create failed");
         }
     }
 }
